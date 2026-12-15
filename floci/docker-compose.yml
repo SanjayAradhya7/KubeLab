@@ -1,0 +1,24 @@
+services:
+  floci-gcp:
+    image: floci/floci-gcp:latest
+    ports:
+      - "4588:4588"
+    volumes:
+      - ./data:/app/data
+      # Enables Docker-backed services (Cloud Run, Cloud SQL, Kafka, GKE)
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_GCP_HOSTNAME: floci-gcp
+      FLOCI_GCP_BASE_URL: http://floci-gcp:4588
+      # Keep state across restarts in the mounted ./data volume
+      FLOCI_GCP_STORAGE_MODE: hybrid
+
+  floci-ui:
+    image: floci/floci-ui:latest
+    ports:
+      - "4500:4500"
+    environment:
+      FLOCI_GCP_ENDPOINT: http://floci-gcp:4588
+      FLOCI_GCP_PROJECT: floci-local
+    depends_on:
+      - floci-gcp
