@@ -9,25 +9,40 @@ gcloud container clusters get-credentials gke-upgrade-demo \
   --project floci-local
 
 # Any issues with worker node, remove it
-sudo docker rm floci-worker-1
+sudo docker rm -f floci-worker-2
 
-# Create new worker node
+# Create new worker node (single command)
+<
+WORKER_NAME="floci-worker-3"
 NODE_TOKEN=$(sudo docker exec 325f6a480ab9 cat /var/lib/rancher/k3s/server/node-token)
 
-sudo docker run -d --name floci-worker-1 \
-  --hostname floci-worker-1 \
+sudo docker run -d --name "$WORKER_NAME" \
+  --hostname "$WORKER_NAME" \
   --privileged \
-  --cgroupns=host \
-  -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
-  -e K3S_URL=https://172.17.0.3:6443 \
-  -e K3S_TOKEN=$NODE_TOKEN \
+  --restart=unless-stopped \
+  --tmpfs /run \
+  --tmpfs /var/run \
+  -e K3S_URL="https://172.17.0.3:6443" \
+  -e K3S_TOKEN="$NODE_TOKEN" \
   rancher/k3s:v1.34.1-k3s1 agent
+>
   
- kubectl label node floci-worker-1 node-role.kubernetes.io/worker=true
+kubectl label node floci-worker-3 node-role.kubernetes.io/worker=true
+
+# Check Node Registration & Container Status
+# 1. Check if floci-worker-2 appeared in Kubernetes after a few seconds
+kubectl get nodes -o wide
+
+# 2. Check if the Docker container is Up or restarting
+sudo docker ps -a --filter "name=floci-worker-2"
+
+# 3. Inspect its startup logs if it still hasn't joined
+sudo docker logs --tail 25 floci-worker-2
+
+
+# Restrict workloads to deploy on master node
+kubectl taint nodes 325f6a480ab9 node-role.kubernetes.io/control-plane:NoSchedule
  
- # Restrict workloads to deploy on master node
- kubectl taint nodes 325f6a480ab9 node-role.kubernetes.io/control-plane:NoSchedule
- 
- # Recreate gke cluster
- terraform plan -replace=google_container_cluster.lab
- terraform apply -replace=google_container_cluster.lab
+# Recreate gke cluster
+terraform plan -replace=google_container_cluster.lab
+terraform apply -replace=google_container_cluster.lab
