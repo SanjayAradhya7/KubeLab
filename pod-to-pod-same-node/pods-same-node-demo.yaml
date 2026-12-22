@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-pod
+  namespace: default
+  labels:
+    app: same-node-web
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: floci-worker-3
+  containers:
+  - name: nginx
+    image: nginx:alpine
+    ports:
+    - containerPort: 80
+    resources:
+      requests:
+        cpu: 50m
+        memory: 54Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-svc
+  namespace: default
+spec:
+  selector:
+    app: same-node-web
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client-pod
+  namespace: default
+  labels:
+    app: same-node-client
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: floci-worker-3
+  containers:
+  - name: busybox
+    image: busybox:1.36
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+    command: ["/bin/sh", "-c"]
+    args:
+      - |
+        while true; do
+          echo "[$(date)] Calling web-svc -> $(wget -qO- http://web-svc | grep -o '<title>.*</title>')"
+          sleep 10
+        done
+
