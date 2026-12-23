@@ -46,3 +46,7 @@ kubectl taint nodes 325f6a480ab9 node-role.kubernetes.io/control-plane:NoSchedul
 # Recreate gke cluster
 terraform plan -replace=google_container_cluster.lab
 terraform apply -replace=google_container_cluster.lab
+
+# Stop and start the container:
+sudo docker stop floci-gcp-gke-floci-local-gke-upgrade-demo
+sudo docker start floci-gcp-gke-floci-local-gke-upgrade-demo
