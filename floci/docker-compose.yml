@@ -1,6 +1,7 @@
 services:
   floci-gcp:
     image: floci/floci-gcp:latest
+    restart: unless-stopped
     ports:
       - "4588:4588"
     volumes:
@@ -15,6 +16,7 @@ services:
 
   floci-ui:
     image: floci/floci-ui:latest
+    restart: unless-stopped
     ports:
       - "4500:4500"
     environment:
