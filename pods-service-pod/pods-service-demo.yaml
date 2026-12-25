@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deploy
+  namespace: default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: svc-demo-backend
+  template:
+    metadata:
+      labels:
+        app: svc-demo-backend
+    spec:
+      containers:
+      - name: web
+        image: busybox:1.36
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            mkdir -p /www
+            echo "Response from Pod: $(hostname) (IP: $(hostname -i))" -> /www/index.html
+            httpd -f -p 8080 -h  /www
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-svc
+  namespace: default
+spec:
+  type: ClusterIP
+  selector:
+    app: svc-demo-backend
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: svc-client-pod
+  namespace: default
+  labels:
+    app: svc-demo-client
+spec:
+  containers:
+  - name: client
+    image: busybox:1.36
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+    command: ["/bin/sh", "-c"]
+    args:
+      - |
+        while true; do
+          echo "[$(date)] Calling backend-svc:80 -> $(wget -qO- http://backend-svc)"
+          sleep 5
+        done
