@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: egress-client-pod
+  namespace: default
+  labels:
+    app: egress-demo
+spec:
+  containers:
+  - name: curl-client
+    image: curlimages/curl:8.11.1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+    command: ["/bin/sh", "-c"]
+    args:
+      - |
+        echo "Pod Internal IP : $(hostname -i)"
+        while true; do
+          echo "[$(date) Public Egress IP -> $(curl -s --max-time 5 https://ifconfig.me) | HTTPBin Status -> $(curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://httpbin.org)"
+          sleep 15
+        done
